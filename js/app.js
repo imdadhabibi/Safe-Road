@@ -211,7 +211,7 @@
       $('report-message').className='form-message success';$('report-form').reset();
       $('photo-preview').classList.add('hidden');$('photo-preview').removeAttribute('src');$('coordinate-status').textContent='Koordinat belum diisi.';
       await renderMyReports();await renderVerifiedReports();
-    }catch(err){$('report-message').textContent='Gagal menyimpan laporan: '+err.message;$('report-message').className='form-message error'}
+    }catch(err){const duplicate=String(err.message||'').toLowerCase().includes('duplikat');$('report-message').textContent=(duplicate?'Laporan terindikasi duplikat: ':'Gagal menyimpan laporan: ')+err.message;$('report-message').className='form-message error'}
   }
   async function trackGuestReport(e){
     e.preventDefault();const token=$('tracking-code').value.trim();
