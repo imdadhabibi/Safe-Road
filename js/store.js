@@ -16,6 +16,19 @@
   async function addReport(report){
     const sb=client(),file=report.photoBlob;
     if(!(file instanceof Blob)||file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Foto harus JPG/PNG/WEBP maksimal 5 MB.');
+    // Check likely duplicates before uploading a photo or inserting a report.
+    const duplicateCheck=await sb.rpc('check_duplicate_report',{
+      p_road_name:String(report.roadName||'').trim(),
+      p_description:String(report.description||'').trim(),
+      p_latitude:Number(report.latitude),
+      p_longitude:Number(report.longitude)
+    });
+    if(duplicateCheck.error)fail(duplicateCheck.error,'Gagal memeriksa kemungkinan laporan duplikat.');
+    const duplicate=Array.isArray(duplicateCheck.data)?duplicateCheck.data[0]:duplicateCheck.data;
+    if(duplicate?.is_duplicate){
+      const meters=Number.isFinite(Number(duplicate.nearest_distance_m))?Math.round(Number(duplicate.nearest_distance_m)):'';
+      throw new Error('Laporan tidak dikirim karena terindikasi duplikat. Ditemukan '+(duplicate.match_count||1)+' laporan serupa dalam jarak '+meters+' meter. Periksa laporan sebelumnya atau pastikan lokasi dan deskripsi sudah benar.');
+    }
     const user=await currentUser(),id=report.id||newId(),token=newToken(),tokenHash=await hashToken(token);
     const photoPath='incoming/'+id+'.'+extFor(file.type);
     const upload=await sb.storage.from(BUCKET).upload(photoPath,file,{contentType:file.type,cacheControl:'3600',upsert:false});
