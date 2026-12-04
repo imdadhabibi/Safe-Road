@@ -21,3 +21,6 @@
 /* Reporter history delete controls */
 .report-history-actions,.account-report-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.account-report-actions{flex-direction:column;align-items:flex-end}.delete-own-report{font-size:11px;padding:7px 10px;min-height:32px}.delete-own-report:disabled{opacity:.55;cursor:wait}
 @media(max-width:680px){.account-report{align-items:flex-start;flex-direction:column}.account-report-actions{align-items:flex-start;flex-direction:row;justify-content:flex-start}.report-history-actions{justify-content:flex-start}}
+
+/* Clickable reporter history rows and expanded report details */
+.report-item-clickable,.account-report-clickable{cursor:pointer;transition:background .15s ease}.report-item-clickable:hover,.account-report-clickable:hover{background:#f5f9ff}.report-item-clickable:focus-visible,.account-report-clickable:focus-visible{outline:2px solid #1769df;outline-offset:2px}.report-open-hint{color:#1769df!important;font-size:11px!important}.report-detail-panel{grid-column:1/-1;padding:14px 16px;margin:0 0 10px;border:1px solid var(--bd);border-radius:12px;background:#f8fbff;color:var(--tx);font-size:13px;line-height:1.6}.report-detail-panel p{margin:5px 0}.report-detail-panel h4{margin:12px 0 6px}.report-detail-panel ol{padding-left:20px;margin:6px 0}
