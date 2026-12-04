@@ -49,7 +49,7 @@
   }
   async function getMyReports(){
     const sb=client(),user=await currentUser();if(!user)return [];
-    const {data,error}=await sb.from('reports').select('id,road_name,status,created_at,updated_at,verified_at,photo_path').eq('reporter_user_id',user.id).order('created_at',{ascending:false});
+    const {data,error}=await sb.from('reports').select('id,road_name,description,latitude,longitude,status,admin_note,history,created_at,updated_at,verified_at,photo_path,photo_type').eq('reporter_user_id',user.id).order('created_at',{ascending:false});
     fail(error,'Gagal memuat riwayat akun.');return data||[];
   }
   async function deleteMyReport(id){
