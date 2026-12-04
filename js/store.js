@@ -49,8 +49,20 @@
   }
   async function getMyReports(){
     const sb=client(),user=await currentUser();if(!user)return [];
-    const {data,error}=await sb.from('reports').select('id,road_name,status,created_at,updated_at,verified_at').eq('reporter_user_id',user.id).order('created_at',{ascending:false});
+    const {data,error}=await sb.from('reports').select('id,road_name,status,created_at,updated_at,verified_at,photo_path').eq('reporter_user_id',user.id).order('created_at',{ascending:false});
     fail(error,'Gagal memuat riwayat akun.');return data||[];
+  }
+  async function deleteMyReport(id){
+    const sb=client(),user=await currentUser();if(!user)throw new Error('Login diperlukan untuk menghapus laporan.');
+    const {data:row,error:readError}=await sb.from('reports').select('id,status,photo_path').eq('id',id).eq('reporter_user_id',user.id).maybeSingle();
+    fail(readError,'Gagal memeriksa laporan.');
+    if(!row)throw new Error('Laporan tidak ditemukan atau bukan milik akun Anda.');
+    if(row.status!=='Menunggu Verifikasi')throw new Error('Laporan hanya dapat dihapus selama belum diverifikasi admin.');
+    if(row.photo_path){const {error:photoError}=await sb.storage.from(BUCKET).remove([row.photo_path]);fail(photoError,'Foto laporan gagal dihapus. Laporan belum dihapus.');}
+    const {data,error}=await sb.from('reports').delete().eq('id',id).eq('reporter_user_id',user.id).eq('status','Menunggu Verifikasi').select('id').maybeSingle();
+    fail(error,'Gagal menghapus laporan.');
+    if(!data)throw new Error('Status laporan berubah atau laporan tidak lagi dapat dihapus. Muat ulang riwayat.');
+    return true;
   }
   async function getTrackingReport(token){
     if(!/^[a-f0-9]{64}$/i.test(String(token||'')))throw new Error('Kode pelacakan tidak valid.');
@@ -67,5 +79,5 @@
     const {data,error}=await sb.from('reports').update(payload).eq('id',id).select('*').single();fail(error,'Perubahan gagal disimpan.');return fromRow(data);
   }
   async function clearReports(){if(!(await isAdmin()))throw new Error('Hanya admin dapat menghapus laporan.');const sb=client(),{data,error}=await sb.from('reports').select('id,photo_path');fail(error,'Gagal membaca laporan.');for(const row of data||[]){const {error:e}=await sb.from('reports').delete().eq('id',row.id);fail(e,'Gagal menghapus laporan.');if(row.photo_path)await sb.storage.from(BUCKET).remove([row.photo_path])}}
-  window.SafeRoadStore={addReport,getAllReports,getVerifiedReports,getMyReports,getTrackingReport,getReport,getPhotoUrl,updateReport,clearReports,isAdmin,currentUser};
+  window.SafeRoadStore={addReport,getAllReports,getVerifiedReports,getMyReports,deleteMyReport,getTrackingReport,getReport,getPhotoUrl,updateReport,clearReports,isAdmin,currentUser};
 })();
