@@ -244,6 +244,14 @@
     $('prev-page').addEventListener('click',()=>{state.page=Math.max(1,state.page-1);renderTable()});$('next-page').addEventListener('click',()=>{state.page++;renderTable()});$('download-current').addEventListener('click',downloadCSV);
     window.addEventListener('resize',()=>state.map&&setTimeout(()=>state.map.invalidateSize(),120));
     window.addEventListener('focus',()=>{renderMyReports();renderVerifiedReports()});
+    // Keep the homepage report history in sync when the reporter signs in or out.
+    if(window.safeRoadSupabase?.auth?.onAuthStateChange){
+      window.safeRoadSupabase.auth.onAuthStateChange((_event,session)=>{
+        Promise.resolve().then(()=>renderMyReports()).catch(err=>{
+          $('my-reports').innerHTML='<p class="muted-text">Riwayat belum dapat dimuat: '+esc(err.message)+'</p>';
+        });
+      });
+    }
   }
   async function boot(){
     setup();
