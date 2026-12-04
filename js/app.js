@@ -80,7 +80,10 @@
     (data.points||[]).forEach(row=>{
       const [lon,lat,roadIndex,distanceM,id]=row, road=(data.roads||[])[roadIndex]||'Nama ruas tidak tersedia';
       L.circleMarker([lat,lon],{radius:5,color:'#a34a08',weight:1.5,fillColor:'#f28c28',fillOpacity:.9})
-       .bindPopup('<b>Lokasi Blackspot</b><br>'+esc(road)+'<br>ID titik: '+esc(id)+'<br>Jarak dari titik awal: '+fmt(distanceM)+' m<br><small>Sumber: Blackspot Cilacap.kml · koordinat geografis KML (WGS84)</small>')
+       .bindPopup('<b>Lokasi Blackspot</b><br>'+esc(road)+'<br>ID titik: '+esc(id)+'<br>Jarak dari titik awal: '+fmt(distanceM)+' m'+
+         '<br><b>Latitude:</b> <code>'+lat.toFixed(7)+'</code>'+
+         '<br><b>Longitude:</b> <code>'+lon.toFixed(7)+'</code>'+
+         '<br><small>CRS: WGS84 (EPSG:4326) · Sumber: Blackspot Cilacap.kml</small>')
        .bindTooltip(esc(road),{sticky:true}).addTo(state.blackspotPointLayer);
     });
     if($('toggle-blackspot-points').checked)state.blackspotPointLayer.addTo(state.map);
