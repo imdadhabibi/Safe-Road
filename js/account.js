@@ -11,7 +11,14 @@ async function showSession(){
  if(!user)return;
  $('signed-email').textContent=user.email||'Akun SafeRoad';
  const rows=await SafeRoadStore.getMyReports();
- $('account-reports').innerHTML=rows.length?rows.map(r=>'<article class="account-report"><div><b>'+esc(r.road_name)+'</b><small>'+esc(r.id)+' · '+new Date(r.created_at).toLocaleString('id-ID')+'</small></div><span class="status-pill '+(r.status==='Terverifikasi'?'status-verified':r.status==='Ditolak'?'status-rejected':r.status==='Sudah Ditangani'?'status-done':'status-pending')+'">'+esc(r.status)+'</span></article>').join(''):'<p>Belum ada laporan yang terhubung ke akun ini. Laporan berikutnya yang dikirim saat login akan otomatis masuk ke riwayat.</p>';
+ $('account-reports').innerHTML=rows.length?rows.map(r=>'<article class="account-report"><div><b>'+esc(r.road_name)+'</b><small>'+esc(r.id)+' · '+new Date(r.created_at).toLocaleString('id-ID')+'</small><small>'+esc(r.status)+'</small></div><div class="account-report-actions"><span class="status-pill '+(r.status==='Terverifikasi'?'status-verified':r.status==='Ditolak'?'status-rejected':r.status==='Sudah Ditangani'?'status-done':'status-pending')+'">'+esc(r.status)+'</span>'+(r.status==='Menunggu Verifikasi'?'<button class="button button-outline button-small delete-own-report" type="button" data-id="'+esc(r.id)+'">Hapus laporan</button>':'')+'</div></article>').join(''):'<p>Belum ada laporan yang terhubung ke akun ini. Laporan berikutnya yang dikirim saat login akan otomatis masuk ke riwayat.</p>';
+ $('account-reports').querySelectorAll('.delete-own-report').forEach(button=>button.addEventListener('click',async()=>{
+  const id=button.dataset.id;
+  if(!confirm('Hapus laporan ini? Penghapusan tidak dapat dibatalkan.'))return;
+  button.disabled=true;button.textContent='Menghapus…';
+  try{await SafeRoadStore.deleteMyReport(id);await showSession();}
+  catch(err){alert('Laporan gagal dihapus: '+err.message);button.disabled=false;button.textContent='Hapus laporan';}
+ }));
 }
 async function resendConfirmation(){
  const email=$('email').value.trim();
