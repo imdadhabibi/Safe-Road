@@ -129,7 +129,13 @@
       const user=await SafeRoadStore.currentUser();
       if(user){
         const rows=await SafeRoadStore.getMyReports();
-        box.innerHTML=rows.length?rows.map(r=>'<article class="report-item"><div><b>'+esc(r.road_name)+'</b><small>'+esc(r.id)+' · '+new Date(r.created_at).toLocaleString('id-ID')+'</small></div>'+pill(r.status)+'</article>').join(''):'<p class="muted-text">Belum ada laporan dari akun ini.</p>';
+        box.innerHTML=rows.length?rows.map(r=>'<article class="report-item"><div><b>'+esc(r.road_name)+'</b><small>'+esc(r.id)+' · '+new Date(r.created_at).toLocaleString('id-ID')+'</small></div><div class="report-history-actions">'+pill(r.status)+(r.status==='Menunggu Verifikasi'?'<button type="button" class="button button-outline button-small delete-own-report" data-id="'+esc(r.id)+'">Hapus</button>':'')+'</div></article>').join(''):'<p class="muted-text">Belum ada laporan dari akun ini.</p>';
+        box.querySelectorAll('.delete-own-report').forEach(button=>button.addEventListener('click',async()=>{
+          if(!confirm('Hapus laporan ini? Laporan hanya dapat dihapus sebelum diverifikasi admin.'))return;
+          button.disabled=true;button.textContent='Menghapus…';
+          try{await SafeRoadStore.deleteMyReport(button.dataset.id);await renderMyReports();await renderVerifiedReports();}
+          catch(err){alert('Laporan gagal dihapus: '+err.message);button.disabled=false;button.textContent='Hapus';}
+        }));
         return;
       }
       const tokens=JSON.parse(localStorage.getItem('saferoad-guest-tracking')||'[]');
