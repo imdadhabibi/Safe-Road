@@ -78,6 +78,41 @@
     const payload={status,admin_note:next.adminNote||null,history:next.history||[],updated_at:new Date().toISOString(),verified_at:status==='Terverifikasi'?(current.verifiedAt||new Date().toISOString()):null,verified_by:status==='Terverifikasi'?authData.user.id:null};
     const {data,error}=await sb.from('reports').update(payload).eq('id',id).select('*').single();fail(error,'Perubahan gagal disimpan.');return fromRow(data);
   }
+
+  async function getReportFollowups(reportId){
+    const {data,error}=await client().from('report_followups').select('*').eq('report_id',reportId).order('created_at',{ascending:false});
+    fail(error,'Gagal memuat tanggapan petugas.');
+    return data||[];
+  }
+  async function addReportFollowup(reportId,entry,files){
+    const sb=client(),user=await currentUser();
+    if(!user||!(await isAdmin()))throw new Error('Hanya petugas/admin yang dapat memberikan tanggapan.');
+    const allowed=['Belum diperiksa','Sedang diperiksa','Jalan sudah diperbaiki','Jalan sedang diperbaiki','Belum diperbaiki','Tidak sesuai dengan yang dilaporkan','Kerusakan tidak ditemukan'];
+    if(!allowed.includes(entry.status))throw new Error('Status tindak lanjut tidak valid.');
+    const note=String(entry.note||'').trim();if(!note)throw new Error('Hasil pengecekan lapangan wajib diisi.');
+    if(files.length>8)throw new Error('Maksimal 8 foto dokumentasi.');
+    const paths=[];
+    try{
+      for(const file of files){
+        if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw new Error('Setiap foto harus JPG/PNG/WEBP maksimal 5 MB.');
+        const path='followups/'+reportId+'/'+crypto.randomUUID()+'.'+extFor(file.type);
+        const {error}=await sb.storage.from(BUCKET).upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
+        fail(error,'Foto dokumentasi gagal diunggah.');paths.push(path);
+      }
+      const {data,error}=await sb.from('report_followups').insert({
+        report_id:reportId,status:entry.status,note,inspection_at:entry.inspectionAt||new Date().toISOString(),
+        officer_user_id:user.id,photo_paths:paths
+      }).select('*').single();
+      fail(error,'Tanggapan petugas gagal disimpan.');
+      return data;
+    }catch(e){if(paths.length)await sb.storage.from(BUCKET).remove(paths);throw e}
+  }
+  async function getFollowupPhotoUrl(path){
+    if(!path)return null;
+    const {data,error}=await client().storage.from(BUCKET).createSignedUrl(path,600);
+    fail(error,'Foto dokumentasi tidak dapat dibuka.');
+    return data.signedUrl;
+  }
   async function clearReports(){if(!(await isAdmin()))throw new Error('Hanya admin dapat menghapus laporan.');const sb=client(),{data,error}=await sb.from('reports').select('id,photo_path');fail(error,'Gagal membaca laporan.');for(const row of data||[]){const {error:e}=await sb.from('reports').delete().eq('id',row.id);fail(e,'Gagal menghapus laporan.');if(row.photo_path)await sb.storage.from(BUCKET).remove([row.photo_path])}}
-  window.SafeRoadStore={addReport,getAllReports,getVerifiedReports,getMyReports,deleteMyReport,getTrackingReport,getReport,getPhotoUrl,updateReport,clearReports,isAdmin,currentUser};
+  window.SafeRoadStore={addReport,getAllReports,getVerifiedReports,getMyReports,deleteMyReport,getTrackingReport,getReport,getPhotoUrl,updateReport,getReportFollowups,addReportFollowup,getFollowupPhotoUrl,clearReports,isAdmin,currentUser};
 })();
