@@ -5,7 +5,7 @@ const statuses=['Belum diperiksa','Sedang diperiksa','Jalan sudah diperbaiki','J
 let activeId=null,busy=false;
 async function mount(){
  const root=document.getElementById('report-detail'),save=document.getElementById('save-status');
- if(!root||!save||root.dataset.followupMounted==='1')return;
+ if(!root||!save||root.querySelector('[data-followup-panel]'))return;
  const card=document.createElement('section');card.dataset.followupPanel='1';
  card.innerHTML='<hr style="border:0;border-top:1px solid #edf1f5;margin:22px 0"><h3 style="font-size:17px;margin:0 0 12px">Tindak lanjut dan tanggapan petugas</h3>'+
  '<label class="muted-text" for="followup-status">Status tindak lanjut</label><select id="followup-status" style="width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;margin:6px 0 12px">'+statuses.map(x=>'<option>'+x+'</option>').join('')+'</select>'+
@@ -14,7 +14,7 @@ async function mount(){
  '<label class="muted-text" for="followup-date">Tanggal pengecekan</label><input id="followup-date" type="datetime-local" style="display:block;width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;margin:6px 0 12px">'+
  '<div class="admin-actions"><button class="button button-primary" id="save-followup">Simpan tanggapan petugas</button></div>'+
  '<h3 style="font-size:15px;margin:22px 0 8px">Riwayat tindak lanjut</h3><ol class="history-list" id="followup-history"><li>Memuat riwayat...</li></ol>';
- root.appendChild(card);root.dataset.followupMounted='1';
+ root.appendChild(card);
  const id=window.__safeRoadSelectedReportId;
  activeId=id;
  document.getElementById('followup-date').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
