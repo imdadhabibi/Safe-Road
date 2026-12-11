@@ -30,7 +30,7 @@ async function mount(){
 }
 async function renderHistory(id){
  const el=document.getElementById('followup-history');if(!el||!id)return;
- try{const rows=await SafeRoadStore.getReportFollowups(id);const html=await Promise.all(rows.map(async f=>{const urls=await Promise.all((f.photo_paths||[]).map(p=>SafeRoadStore.getFollowupPhotoUrl(p)));return '<li><b>'+esc(f.status)+'</b> · '+new Date(f.inspection_at||f.created_at).toLocaleString('id-ID')+'<br>'+esc(f.note)+(urls.length?'<div class="followup-photos">'+urls.map(u=>'<img src="'+u+'" alt="Foto dokumentasi petugas"></div>':'')+'</li>'}));el.innerHTML=html.join('')||'<li>Belum ada tindak lanjut.</li>'}
+ try{const rows=await SafeRoadStore.getReportFollowups(id);const html=await Promise.all(rows.map(async f=>{const urls=await Promise.all((f.photo_paths||[]).map(p=>SafeRoadStore.getFollowupPhotoUrl(p)));return '<li><b>'+esc(f.status)+'</b> · '+new Date(f.inspection_at||f.created_at).toLocaleString('id-ID')+'<br>'+esc(f.note)+(urls.length?'<div class="followup-photos">'+urls.map(u=>'<img src="'+u+'" alt="Foto dokumentasi petugas">').join('')+'</div>':'')+'</li>'}));el.innerHTML=html.join('')||'<li>Belum ada tindak lanjut.</li>'}
  catch(e){el.textContent='Riwayat tindak lanjut gagal dimuat: '+e.message}
 }
 const observer=new MutationObserver(()=>{const detail=document.getElementById('report-detail');if(detail&&!detail.querySelector('[data-followup-panel]')){const save=detail.querySelector('#save-status');if(save){const id=detail.querySelector('#save-status')&&detail.querySelector('.detail-line b')?.textContent;if(id){window.__safeRoadSelectedReportId=id;mount()}}}});
