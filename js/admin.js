@@ -29,7 +29,7 @@
     if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=r.photoPath?await SafeRoadStore.getPhotoUrl(r.photoPath):null;
     const opts=statuses.map(s=>'<option '+(r.status===s?'selected':'')+'>'+esc(s)+'</option>').join('');
     const hist=(r.history||[]).map(h=>'<li><b>'+esc(h.status)+'</b> · '+new Date(h.at).toLocaleString('id-ID')+'<br>'+esc(h.by||'-')+' — '+esc(h.note||'')+'</li>').join('');
-    $('report-detail').innerHTML='<h2>Detail laporan</h2>'+pill(r.status)+
+    $('report-detail').dataset.reportId=id;\n    $('report-detail').innerHTML='<h2>Detail laporan</h2>'+pill(r.status)+
       '<div class="detail-line"><span>ID laporan:</span><br><b>'+esc(r.id)+'</b></div>'+
       '<div class="detail-line"><span>Pelapor:</span><br>'+esc(r.reporterName)+(r.reporterContact?' · '+esc(r.reporterContact):'')+'</div>'+
       '<div class="detail-line"><span>Nama ruas:</span><br><b>'+esc(r.roadName)+'</b></div>'+
@@ -42,6 +42,7 @@
       '<label class="muted-text" for="admin-note">Catatan verifikasi / alasan perubahan</label><textarea class="admin-note" id="admin-note" placeholder="Tuliskan hasil pemeriksaan, alasan penolakan, atau bukti penanganan…">'+esc(r.adminNote||'')+'</textarea>'+
       '<div class="admin-actions"><button class="button button-primary" id="save-status">Simpan perubahan</button></div>'+
       '<h3 style="font-size:15px;margin:22px 0 8px">Riwayat status</h3><ol class="history-list">'+(hist||'<li>Belum ada riwayat.</li>')+'</ol>';
+    document.dispatchEvent(new CustomEvent('saferoad:admin-report-open',{detail:{reportId:id}}));
     $('save-status').addEventListener('click',async()=>{
       const next=$('new-status').value,note=$('admin-note').value.trim();
       if(next==='Ditolak'&&!note){alert('Alasan penolakan wajib diisi.');return}
