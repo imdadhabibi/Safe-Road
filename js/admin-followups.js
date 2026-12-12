@@ -38,11 +38,12 @@ async function save(){
  const note=document.getElementById('followup-note').value.trim(),files=Array.from(document.getElementById('followup-photos').files||[]);
  if(!note){alert('Hasil pengecekan lapangan wajib diisi.');return}
  const btn=document.getElementById('save-followup');busy=true;btn.disabled=true;btn.textContent=editingId?'Memperbarui…':'Menyimpan…';
+ const wasEditing=!!editingId;
  try{
   const entry={status:document.getElementById('followup-status').value,note,inspectionAt:new Date(document.getElementById('followup-date').value).toISOString()};
   if(editingId)await SafeRoadStore.updateReportFollowup(editingId,entry,files);
   else await SafeRoadStore.addReportFollowup(activeId,entry,files);
-  resetForm();await renderHistory(activeId);alert(editingId?'Tindak lanjut berhasil diperbarui.':'Tanggapan petugas berhasil disimpan.');
+  resetForm();await renderHistory(activeId);alert(wasEditing?'Tindak lanjut berhasil diperbarui.':'Tanggapan petugas berhasil disimpan.');
  }catch(err){alert('Gagal menyimpan tanggapan: '+err.message)}
  finally{busy=false;btn.disabled=false;if(!editingId)btn.textContent='Simpan tanggapan petugas'}
 }
