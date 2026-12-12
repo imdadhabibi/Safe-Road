@@ -70,6 +70,12 @@
     fail(error,'Gagal mencari laporan.');if(!data||!data.length)throw new Error('Laporan tidak ditemukan. Periksa kembali kode pelacakan.');
     return data[0];
   }
+  async function getTrackingFollowups(token){
+    if(!/^[a-f0-9]{64}$/i.test(String(token||'')))throw new Error('Kode pelacakan tidak valid.');
+    const {data,error}=await client().rpc('get_report_followups_tracking',{p_token:token});
+    fail(error,'Gagal memuat tanggapan petugas.');
+    return data||[];
+  }
   async function getReport(id){if(!(await isAdmin()))throw new Error('Hanya admin dapat membuka detail laporan.');const {data,error}=await client().from('reports').select('*').eq('id',id).single();fail(error,'Laporan tidak ditemukan.');return fromRow(data)}
   async function getPhotoUrl(path){if(!path)return null;if(!(await isAdmin()))throw new Error('Foto laporan hanya dapat dilihat admin.');const {data,error}=await client().storage.from(BUCKET).createSignedUrl(path,600);fail(error,'Foto tidak dapat dibuka.');return data.signedUrl}
   async function updateReport(id,updater){
@@ -114,5 +120,5 @@
     return data.signedUrl;
   }
   async function clearReports(){if(!(await isAdmin()))throw new Error('Hanya admin dapat menghapus laporan.');const sb=client(),{data,error}=await sb.from('reports').select('id,photo_path');fail(error,'Gagal membaca laporan.');for(const row of data||[]){const {error:e}=await sb.from('reports').delete().eq('id',row.id);fail(e,'Gagal menghapus laporan.');if(row.photo_path)await sb.storage.from(BUCKET).remove([row.photo_path])}}
-  window.SafeRoadStore={addReport,getAllReports,getVerifiedReports,getMyReports,deleteMyReport,getTrackingReport,getReport,getPhotoUrl,updateReport,getReportFollowups,addReportFollowup,getFollowupPhotoUrl,clearReports,isAdmin,currentUser};
+  window.SafeRoadStore={addReport,getAllReports,getVerifiedReports,getMyReports,deleteMyReport,getTrackingReport,getTrackingFollowups,getReport,getPhotoUrl,updateReport,getReportFollowups,addReportFollowup,getFollowupPhotoUrl,clearReports,isAdmin,currentUser};
 })();
