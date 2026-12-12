@@ -142,8 +142,18 @@
       }
       const tokens=JSON.parse(localStorage.getItem('saferoad-guest-tracking')||'[]');
       if(!tokens.length){box.innerHTML='<p class="muted-text">Belum ada laporan tamu yang tersimpan di perangkat ini. Simpan kode pelacakan setelah mengirim laporan agar dapat memeriksa status dari perangkat mana pun.</p>';return;}
-      const rows=await Promise.all(tokens.map(async token=>{try{return await SafeRoadStore.getTrackingReport(token)}catch(_){return null}}));
-      box.innerHTML=rows.filter(Boolean).map(r=>'<article class="report-item"><div><b>'+esc(r.road_name)+'</b><small>'+esc(r.report_id)+' · '+new Date(r.created_at).toLocaleString('id-ID')+'</small></div>'+pill(r.status)+'</article>').join('')||'<p class="muted-text">Belum ada riwayat pelacakan yang ditemukan.</p>';
+      const rows=await Promise.all(tokens.map(async token=>{try{return {token,report:await SafeRoadStore.getTrackingReport(token)}}catch(_){return null}}));
+      const valid=rows.filter(Boolean);
+      box.innerHTML=valid.map((item,i)=>'<article class="report-item report-item-clickable" tabindex="0" role="button" aria-expanded="false" data-guest-report="'+i+'"><div><b>'+esc(item.report.road_name)+'</b><small>'+esc(item.report.report_id)+' · '+new Date(item.report.created_at).toLocaleString('id-ID')+'</small><small class="report-open-hint">Klik untuk melihat status dan tanggapan petugas</small></div>'+pill(item.report.status)+'</article><div class="report-detail-panel" data-guest-detail="'+i+'" hidden></div>').join('')||'<p class="muted-text">Belum ada riwayat pelacakan yang ditemukan.</p>';
+      valid.forEach((item,i)=>{
+        const card=box.querySelector('[data-guest-report="'+i+'"]'),detail=box.querySelector('[data-guest-detail="'+i+'"]');
+        const open=async()=>{const opening=detail.hidden;detail.hidden=!opening;card.setAttribute('aria-expanded',String(opening));if(!opening||detail.dataset.loaded)return;
+          detail.innerHTML='<p class="muted-text">Memuat tanggapan petugas...</p>';
+          try{const followups=await SafeRoadStore.getTrackingFollowups(item.token);detail.innerHTML='<div class="report-detail-grid"><p><b>Status saat ini:</b> '+esc(item.report.status)+'</p><p><b>Tanggal laporan:</b> '+new Date(item.report.created_at).toLocaleString('id-ID')+'</p></div><h4>Tindak lanjut dan tanggapan petugas</h4>'+(followups.length?'<ol>'+followups.map(f=>'<li><b>'+esc(f.status)+'</b> · '+new Date(f.inspection_at||f.created_at).toLocaleString('id-ID')+'<p>'+esc(f.note)+'</p></li>').join('')+'</ol>':'<p class="muted-text">Belum ada tanggapan petugas.</p>');detail.dataset.loaded='1'}
+          catch(err){detail.textContent='Tanggapan petugas belum dapat dimuat: '+err.message}
+        };
+        card.addEventListener('click',open);card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})
+      });
     } catch(e) { box.innerHTML='<p class="muted-text">Riwayat belum dapat dimuat: '+esc(e.message)+'</p>'; }
   }
   function renderTable(){
