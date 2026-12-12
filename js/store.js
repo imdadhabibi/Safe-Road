@@ -113,6 +113,48 @@
       return data;
     }catch(e){if(paths.length)await sb.storage.from(BUCKET).remove(paths);throw e}
   }
+  async function updateReportFollowup(id,entry,files){
+    const sb=client(),user=await currentUser();
+    if(!user||!(await isAdmin()))throw new Error('Hanya admin yang dapat memperbarui tindak lanjut.');
+    const allowed=['Belum diperiksa','Sedang diperiksa','Jalan sudah diperbaiki','Jalan sedang diperbaiki','Belum diperbaiki','Tidak sesuai dengan yang dilaporkan','Kerusakan tidak ditemukan'];
+    if(!allowed.includes(entry.status))throw new Error('Status tindak lanjut tidak valid.');
+    const note=String(entry.note||'').trim();if(!note)throw new Error('Hasil pengecekan lapangan wajib diisi.');
+    if(files.length>8)throw new Error('Maksimal 8 foto dokumentasi.');
+    const {data:old,error:readError}=await sb.from('report_followups').select('*').eq('id',id).single();
+    fail(readError,'Tindak lanjut tidak ditemukan.');
+    const uploaded=[];
+    try{
+      let photoPaths=old.photo_paths||[];
+      if(files.length){
+        const next=[];
+        for(const file of files){
+          if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw new Error('Setiap foto harus JPG/PNG/WEBP maksimal 5 MB.');
+          const path='followups/'+old.report_id+'/'+crypto.randomUUID()+'.'+extFor(file.type);
+          const {error}=await sb.storage.from(BUCKET).upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});
+          fail(error,'Foto dokumentasi gagal diunggah.');uploaded.push(path);next.push(path);
+        }
+        photoPaths=next;
+      }
+      const {data,error}=await sb.from('report_followups').update({
+        status:entry.status,note,inspection_at:entry.inspectionAt||new Date().toISOString(),
+        photo_paths:photoPaths
+      }).eq('id',id).select('*').single();
+      fail(error,'Tindak lanjut gagal diperbarui.');
+      if(files.length&&old.photo_paths?.length)await sb.storage.from(BUCKET).remove(old.photo_paths);
+      return data;
+    }catch(e){if(uploaded.length)await sb.storage.from(BUCKET).remove(uploaded);throw e}
+  }
+  async function deleteReportFollowup(id){
+    const sb=client(),user=await currentUser();
+    if(!user||!(await isAdmin()))throw new Error('Hanya admin yang dapat menghapus tindak lanjut.');
+    const {data:old,error:readError}=await sb.from('report_followups').select('id,photo_paths').eq('id',id).single();
+    fail(readError,'Tindak lanjut tidak ditemukan.');
+    const {data,error}=await sb.from('report_followups').delete().eq('id',id).select('id').maybeSingle();
+    fail(error,'Tindak lanjut gagal dihapus.');
+    if(!data)throw new Error('Tindak lanjut tidak ditemukan atau tidak dapat dihapus.');
+    if(old.photo_paths?.length){const {error:photoError}=await sb.storage.from(BUCKET).remove(old.photo_paths);if(photoError)console.warn('Foto tindak lanjut tidak terhapus:',photoError.message)}
+    return true;
+  }
   async function getFollowupPhotoUrl(path){
     if(!path)return null;
     const {data,error}=await client().storage.from(BUCKET).createSignedUrl(path,600);
@@ -120,5 +162,5 @@
     return data.signedUrl;
   }
   async function clearReports(){if(!(await isAdmin()))throw new Error('Hanya admin dapat menghapus laporan.');const sb=client(),{data,error}=await sb.from('reports').select('id,photo_path');fail(error,'Gagal membaca laporan.');for(const row of data||[]){const {error:e}=await sb.from('reports').delete().eq('id',row.id);fail(e,'Gagal menghapus laporan.');if(row.photo_path)await sb.storage.from(BUCKET).remove([row.photo_path])}}
-  window.SafeRoadStore={addReport,getAllReports,getVerifiedReports,getMyReports,deleteMyReport,getTrackingReport,getTrackingFollowups,getReport,getPhotoUrl,updateReport,getReportFollowups,addReportFollowup,getFollowupPhotoUrl,clearReports,isAdmin,currentUser};
+  window.SafeRoadStore={addReport,getAllReports,getVerifiedReports,getMyReports,deleteMyReport,getTrackingReport,getTrackingFollowups,getReport,getPhotoUrl,updateReport,getReportFollowups,addReportFollowup,updateReportFollowup,deleteReportFollowup,getFollowupPhotoUrl,clearReports,isAdmin,currentUser};
 })();
