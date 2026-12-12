@@ -29,7 +29,8 @@
     if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=r.photoPath?await SafeRoadStore.getPhotoUrl(r.photoPath):null;
     const opts=statuses.map(s=>'<option '+(r.status===s?'selected':'')+'>'+esc(s)+'</option>').join('');
     const hist=(r.history||[]).map(h=>'<li><b>'+esc(h.status)+'</b> · '+new Date(h.at).toLocaleString('id-ID')+'<br>'+esc(h.by||'-')+' — '+esc(h.note||'')+'</li>').join('');
-    $('report-detail').dataset.reportId=id;\n    $('report-detail').innerHTML='<h2>Detail laporan</h2>'+pill(r.status)+
+    $('report-detail').dataset.reportId=id;
+    $('report-detail').innerHTML='<h2>Detail laporan</h2>'+pill(r.status)+
       '<div class="detail-line"><span>ID laporan:</span><br><b>'+esc(r.id)+'</b></div>'+
       '<div class="detail-line"><span>Pelapor:</span><br>'+esc(r.reporterName)+(r.reporterContact?' · '+esc(r.reporterContact):'')+'</div>'+
       '<div class="detail-line"><span>Nama ruas:</span><br><b>'+esc(r.roadName)+'</b></div>'+
